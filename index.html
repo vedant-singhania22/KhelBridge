@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhelBridge — Badminton Edition | Progress Hub & Live MVP</title>
+
+  <!-- Google Fonts: Chakra Petch (Athletic Display) & Inter (Clean Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Tailwind Configuration for Athletic Court Palette -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            court: {
+              deep: '#070E1F',
+              navy: '#0F172A',
+              card: '#131F38',
+              border: '#1E293B',
+            },
+            shuttle: {
+              lime: '#A3E635',
+              neon: '#84CC16',
+              emerald: '#10B981',
+            },
+            alert: {
+              coral: '#F43F5E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle court-net grid & athletic glow effects */
+    body {
+      background-color: #070E1F;
+      color: #F8FAFC;
+      overflow-x: hidden;
+    }
+
+    .court-net-bg {
+      background-image:
+        linear-gradient(to right, rgba(163, 230, 53, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(163, 230, 53, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .card-glow {
+      background: linear-gradient(180deg, rgba(19, 31, 56, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card-glow:hover {
+      border-color: rgba(163, 230, 53, 0.35);
+    }
+
+    /* Custom Range Slider for Mobile & Desktop */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1E293B;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #A3E635;
+      border: 3px solid #070E1F;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(163, 230, 53, 0.6);
+    }
+
+    /* Hide scrollbar for horizontal pill strips on mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Smooth tab panel fade-in */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased pb-24 md:pb-12 selection:bg-shuttle-lime selection:text-court-deep">
+
+  <!-- =========================================================
+       TOAST NOTIFICATION (Replaces alert() cleanly)
+  ========================================================== -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden max-w-xs sm:max-w-sm rounded-xl bg-shuttle-lime text-court-deep px-4 py-3 font-semibold text-sm shadow-2xl border border-white/20 flex items-center gap-2.5">
+    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMsg">Copied to clipboard!</span>
+  </div>
+
+  <!-- =========================================================
+       DESKTOP TOP STICKY NAVBAR
+  ========================================================== -->
+  <nav class="sticky top-0 z-40 backdrop-blur-md bg-court-deep/90 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo + Custom Shuttlecock SVG -->
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-shuttle-lime to-shuttle-emerald flex items-center justify-center shadow-lg shadow-lime-500/20">
+          <!-- Inline SVG Shuttlecock -->
+          <svg class="w-5 h-5 text-court-deep" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L8.5 11.5h7L12 2zm-4.2 11l-1.3 3.5h11l-1.3-3.5H7.8zM9 18a3 3 0 006 0H9z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display font-bold text-lg tracking-wide text-white block leading-none">KHELBRIDGE</span>
+          <span class="text-[10px] font-semibold tracking-widest uppercase text-shuttle-lime">Badminton Edition</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#prototype" class="hover:text-shuttle-lime transition">Live MVP</a>
+        <a href="#process" class="hover:text-shuttle-lime transition">Before vs After</a>
+        <a href="#personas" class="hover:text-shuttle-lime transition">Personas</a>
+        <a href="#evidence" class="hover:text-shuttle-lime transition">Evidence & Team</a>
+      </div>
+
+      <!-- Quick Share Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="shareWhatsApp()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs sm:text-sm font-semibold transition">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375a9.923 9.923 0 004.75 1.219c5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.188.109-1.922-.125-.453-.141-1.031-.344-1.766-.656-3.109-1.344-5.141-4.5-5.297-4.703-.156-.203-1.266-1.688-1.266-3.219 0-1.531.797-2.281 1.078-2.594.281-.313.625-.391.828-.391.203 0 .422.016.609.016.188 0 .453-.078.703.531.266.625.891 2.172.969 2.328.078.156.125.344.031.547-.094.203-.156.328-.313.516-.156.188-.328.406-.469.547-.156.156-.313.328-.141.641.188.313.813 1.344 1.75 2.172 1.203 1.078 2.219 1.406 2.531 1.563.313.156.5.125.688-.078.188-.203.797-.922 1.016-1.234.219-.313.422-.266.719-.156.297.109 1.875.891 2.188 1.047.313.156.531.234.609.375.078.141.078.797-.172 1.5z"/></svg>
+          <span class="hidden sm:inline">WhatsApp</span>
+        </button>
+        <button onclick="copyTeamUpdate()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-shuttle-lime hover:bg-shuttle-neon text-court-deep text-xs sm:text-sm font-bold transition shadow-md shadow-lime-500/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span>Copy Update</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       1. HERO SECTION & 5-STEP PROGRESS TRACKER
+  ========================================================== -->
+  <header id="top" class="relative overflow-hidden court-net-bg border-b border-slate-800/80">
+    <!-- Subtle Decorative Badminton Court Geometry SVG -->
+    <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-[0.07]" preserveAspectRatio="none" viewBox="0 0 1200 600" fill="none">
+      <rect x="60" y="40" width="1080" height="520" stroke="#A3E635" stroke-width="3" />
+      <line x1="600" y1="40" x2="600" y2="560" stroke="#A3E635" stroke-width="3" stroke-dasharray="10 8" />
+      <line x1="60" y1="110" x2="1140" y2="110" stroke="#10B981" stroke-width="2" />
+      <line x1="60" y1="490" x2="1140" y2="490" stroke="#10B981" stroke-width="2" />
+      <line x1="420" y1="40" x2="420" y2="560" stroke="#10B981" stroke-width="2" />
+      <line x1="780" y1="40" x2="780" y2="560" stroke="#10B981" stroke-width="2" />
+    </svg>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16">
+      <!-- Top Badges -->
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-shuttle-lime/15 border border-shuttle-lime/30 text-shuttle-lime text-xs font-bold tracking-wider uppercase">
+          <span class="w-2 h-2 rounded-full bg-shuttle-lime animate-pulse"></span>
+          IDT MODULE 3 • DESIGN THINKING IN IT
+        </span>
+        <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold tracking-wide uppercase">
+          SPORT: BADMINTON (KARNATAKA)
+        </span>
+        <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold uppercase">
+          TEAM OF 6 • BENGALURU
+        </span>
+      </div>
+
+      <!-- Main Title -->
+      <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-6xl tracking-tight text-white leading-tight">
+        KHELBRIDGE
+        <span class="block mt-1 text-2xl sm:text-3xl lg:text-4xl bg-gradient-to-r from-shuttle-lime via-emerald-400 to-teal-300 bg-clip-text text-transparent">
+          Badminton Edition — Progress Hub &amp; Live Prototype
+        </span>
+      </h1>
+
+      <!-- Core Problem Statement Callout -->
+      <div class="mt-6 max-w-3xl rounded-2xl bg-court-card/90 border-l-4 border-alert-coral p-4 sm:p-5 shadow-xl">
+        <p class="text-[11px] font-bold uppercase tracking-widest text-alert-coral mb-1">Core Problem Statement</p>
+        <p class="text-slate-100 text-base sm:text-lg font-medium leading-relaxed">
+          "People in Karnataka who want to play badminton at any level can't easily find which public support exists, what they qualify for, or whether it actually reaches them."
+        </p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="#prototype" onclick="switchPillar('budget')" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-shuttle-lime hover:bg-shuttle-neon text-court-deep font-display font-bold text-sm sm:text-base tracking-wide transition shadow-lg shadow-lime-500/25">
+          Explore Budget Tracker
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </a>
+        <a href="#prototype" onclick="switchPillar('matcher')" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-court-card hover:bg-slate-800 text-white border border-slate-700 font-display font-bold text-sm sm:text-base tracking-wide transition">
+          Try Scheme Matcher
+        </a>
+        <button onclick="shareWhatsApp()" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold text-sm transition">
+          Share on WhatsApp
+        </button>
+        <button onclick="shareGmail()" class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-semibold text-sm transition">
+          Share via Gmail
+        </button>
+      </div>
+
+      <!-- 5-Step Project Progress Bar -->
+      <div class="mt-10 rounded-2xl card-glow p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="font-display font-bold text-base sm:text-lg uppercase tracking-wider text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-shuttle-lime"></span>
+            Where We Stand Right Now
+          </h2>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-shuttle-lime/15 text-shuttle-lime border border-shuttle-lime/30">
+            70% MVP Ready
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Step 1 -->
+          <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-emerald-400">STEP 1</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">DONE ✓</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-white">Module 3 &amp; Badminton Focus Locked</p>
+          </div>
+          <!-- Step 2 -->
+          <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-emerald-400">STEP 2</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">DONE ✓</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-white">4 Funding Taps &amp; Public Evidence Mapped</p>
+          </div>
+          <!-- Step 3 -->
+          <div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-emerald-400">STEP 3</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">DONE ✓</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-white">4 Assumed Personas &amp; Flowchart Ready</p>
+          </div>
+          <!-- Step 4 -->
+          <div class="rounded-xl bg-shuttle-lime/15 border-2 border-shuttle-lime p-3.5 shadow-lg shadow-lime-500/10">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-shuttle-lime">STEP 4</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-shuttle-lime text-court-deep">LIVE BELOW</span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-white">Budget Tracker &amp; Interactive MVP</p>
+          </div>
+          <!-- Step 5 -->
+          <div class="rounded-xl bg-slate-800/60 border border-slate-700 p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-slate-400">STEP 5</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-300">NEXT UP</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-200">Bengaluru Field Visits &amp; Validation</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 mt-12">
+
+    <!-- =========================================================
+         2. INTERACTIVE 3-PILLAR LIVE PROTOTYPE
+    ========================================================== -->
+    <section id="prototype" class="scroll-mt-20">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-shuttle-lime">Interactive Live MVP</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">
+            3-Pillar KhelBridge Prototype
+          </h2>
+        </div>
+
+        <!-- Pillar Tab Switcher -->
+        <div class="flex overflow-x-auto no-scrollbar gap-2 p-1.5 rounded-2xl bg-court-navy border border-slate-800">
+          <button id="tab-btn-budget" onclick="switchPillar('budget')" class="pillar-btn shrink-0 px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wide transition bg-shuttle-lime text-court-deep shadow">
+            1. Budget Tracker
+          </button>
+          <button id="tab-btn-matcher" onclick="switchPillar('matcher')" class="pillar-btn shrink-0 px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wide transition text-slate-300 hover:text-white">
+            2. Scheme Matcher
+          </button>
+          <button id="tab-btn-reality" onclick="switchPillar('reality')" class="pillar-btn shrink-0 px-4 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm uppercase tracking-wide transition text-slate-300 hover:text-white">
+            3. Ground-Reality
+          </button>
+        </div>
+      </div>
+
+      <!-- -------------------------------------------------------
+           TAB A: BUDGET TRACKER ("FOLLOW THE MONEY")
+      -------------------------------------------------------- -->
+      <div id="panel-budget" class="pillar-panel animate-fade-up space-y-6">
+        <!-- 4 Athletic KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="card-glow rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">MYAS Total Sports Budget</p>
+            <p class="font-display font-bold text-3xl text-shuttle-lime mt-2">₹4,479.88 Cr</p>
+            <p class="text-xs text-slate-300 mt-1.5">Union Budget 2026–27 (All Sports Pool)</p>
+          </div>
+          <div class="card-glow rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">5-Year Khelo India Outlay</p>
+            <p class="font-display font-bold text-3xl text-emerald-400 mt-2">₹36,441 Cr</p>
+            <p class="text-xs text-slate-300 mt-1.5">2026–27 to 2030–31 Cabinet Plan</p>
+          </div>
+          <div class="card-glow rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">BAI Annual Badminton Plan</p>
+            <p class="font-display font-bold text-3xl text-sky-400 mt-2">₹9.75 Cr</p>
+            <p class="text-xs text-slate-300 mt-1.5">₹10L/State Assoc. + ₹3.8 Cr Prize Pools</p>
+          </div>
+          <div class="card-glow rounded-2xl p-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Yonex-Sunrise Contract</p>
+            <p class="font-display font-bold text-3xl text-amber-400 mt-2">₹20.10 Cr/yr</p>
+            <p class="text-xs text-slate-300 mt-1.5">Legally Bound 3-Year BAI Sponsorship</p>
+          </div>
+        </div>
+
+        <!-- Interactive Chart Card -->
+        <div class="card-glow rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+            <div>
+              <h3 id="chartTitle" class="font-display font-bold text-lg sm:text-xl text-white">
+                2026–27 Central Sports Pool (₹ Crore)
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Toggle datasets and chart style to inspect public allocations.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Dataset Switcher -->
+              <div class="inline-flex rounded-xl bg-court-deep p-1 border border-slate-800">
+                <button id="ds-central" onclick="setDataset('central')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-shuttle-lime text-court-deep transition">
+                  2026–27 Pool
+                </button>
+                <button id="ds-fiveyear" onclick="setDataset('fiveyear')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">
+                  5-Yr Khelo India
+                </button>
+              </div>
+              <!-- Chart Type Switcher -->
+              <div class="inline-flex rounded-xl bg-court-deep p-1 border border-slate-800">
+                <button id="type-bar" onclick="setChartType('bar')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-court-deep transition">
+                  Bar
+                </button>
+                <button id="type-doughnut" onclick="setChartType('doughnut')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">
+                  Doughnut
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="budgetChart"></canvas>
+          </div>
+        </div>
+
+        <!-- The 4 Badminton Funding Taps -->
+        <div>
+          <h3 class="font-display font-bold text-lg sm:text-xl text-white mb-3 flex items-center gap-2">
+            <span class="text-shuttle-lime">04</span> Where Every Rupee for Indian Badminton Comes From
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="card-glow rounded-2xl p-5 border-t-2 border-t-shuttle-lime">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-shuttle-lime">Tap 1 • Central Government Pool</span>
+              <h4 class="font-display font-bold text-lg text-white mt-1">MYAS / SAI / Khelo India</h4>
+              <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                BAI claims badminton's annual share from the <strong>₹425 Cr NSF fund</strong> via its <strong>ACTC</strong> (Annual Calendar for Training &amp; Competition) plan. Nationwide network includes <strong>1,067 Khelo India Centres</strong> &amp; <strong>2,745 Khelo India Athletes</strong>.
+              </p>
+            </div>
+            <div class="card-glow rounded-2xl p-5 border-t-2 border-t-emerald-400">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-400">Tap 2 • State Government</span>
+              <h4 class="font-display font-bold text-lg text-white mt-1">Karnataka DYES</h4>
+              <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                Department of Youth Empowerment &amp; Sports funds state-level <strong>Incentive Scholarships</strong>, <strong>Tuition Fee Reimbursements</strong>, <strong>Yuva Sports Mitra</strong> grassroots kits, and district/state stadiums.
+              </p>
+            </div>
+            <div class="card-glow rounded-2xl p-5 border-t-2 border-t-sky-400">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-sky-400">Tap 3 • Federation Wallet</span>
+              <h4 class="font-display font-bold text-lg text-white mt-1">Badminton Association of India (BAI)</h4>
+              <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                Backed by a <strong>₹17.5–20 Cr FD</strong>, BAI's <strong>₹9.75 Cr annual plan</strong> provides <strong>₹10L/year</strong> per state association and doubled domestic prize money (<strong>₹6L U-13 to ₹12L U-15/U-17</strong>).
+              </p>
+            </div>
+            <div class="card-glow rounded-2xl p-5 border-t-2 border-t-amber-400">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Tap 4 • Private &amp; PSU ("On Paper")</span>
+              <h4 class="font-display font-bold text-lg text-white mt-1">Contracts &amp; Statutory 2% CSR</h4>
+              <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                <strong>Yonex-Sunrise</strong> holds a legally binding <strong>₹20.10 Cr/yr</strong> contract with BAI. Under India's 2% CSR law, PSUs like <strong>REC Limited</strong> and <strong>ONGC</strong> provide structured annual badminton &amp; scholarship support.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Statements & Administrative Reality Check -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="card-glow rounded-2xl p-5">
+            <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300">Official Policy • Dec 2026</span>
+            <h4 class="font-display font-bold text-base text-white mt-3">Dr. Mansukh Mandaviya</h4>
+            <p class="text-xs text-slate-400 mb-2">Union Sports Minister</p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Highlighted the Cabinet-approved <strong>₹36,441 Cr</strong> 5-year Khelo India Scheme, the <strong>₹1,856.67 Cr</strong> Sports Goods Manufacturing push, and chaired the <strong>Dec 8, 2026 Khelo India National Conclave for Sports Academies</strong> in New Delhi.
+            </p>
+          </div>
+          <div class="card-glow rounded-2xl p-5">
+            <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-sky-500/15 text-sky-300">Federation Quote</span>
+            <h4 class="font-display font-bold text-base text-white mt-3">Himanta Biswa Sarma</h4>
+            <p class="text-xs text-slate-400 mb-2">President, BAI</p>
+            <p class="text-sm text-slate-200 italic leading-relaxed">
+              "This increased funding will help state associations scale up their development programs."
+            </p>
+          </div>
+          <div class="rounded-2xl bg-alert-coral/10 border border-alert-coral/40 p-5">
+            <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded bg-alert-coral/20 text-alert-coral">Administrative Reality Check</span>
+            <h4 class="font-display font-bold text-base text-white mt-3">Why KhelBridge Matters</h4>
+            <p class="text-sm text-slate-200 mt-1.5 leading-relaxed">
+              <strong>Lok Sabha Q. 2751 (Mar 2026):</strong> Khelo India FY 25–26 RE dropped from ₹1,000 Cr to ₹700 Cr with <strong>₹122.33 Cr unspent</strong> carried forward. In <strong>Nov 2026</strong>, a missed 30-day BAI–SAI paperwork deadline temporarily disrupted tour funding for Indian shuttlers.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- -------------------------------------------------------
+           TAB B: INTERACTIVE SCHEME MATCHER ("WHAT CAN I CLAIM?")
+      -------------------------------------------------------- -->
+      <div id="panel-matcher" class="pillar-panel hidden animate-fade-up space-y-6">
+        <!-- Demo Banner -->
+        <div class="rounded-2xl bg-gradient-to-r from-shuttle-lime/15 via-emerald-500/10 to-court-card border border-shuttle-lime/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-shuttle-lime">Scenario-Based Prototype Demo</span>
+            <p class="text-sm sm:text-base font-semibold text-white mt-0.5">
+              Test our 30-second athlete journey with one click.
+            </p>
+          </div>
+          <button onclick="loadAnanyaScenario()" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-shuttle-lime hover:bg-shuttle-neon text-court-deep font-display font-bold text-sm transition shadow-lg shadow-lime-500/20">
+            Load Demo: Ananya (17, District Shuttler)
+          </button>
+        </div>
+
+        <!-- 4 Inputs Panel -->
+        <div class="card-glow rounded-2xl p-5 sm:p-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Input 1: Age -->
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label for="ageInput" class="text-xs font-bold uppercase tracking-wider text-slate-300">1. Player Age</label>
+                <span id="ageDisplay" class="font-display font-bold text-lg text-shuttle-lime">17 yrs</span>
+              </div>
+              <input id="ageInput" type="range" min="9" max="25" value="17" oninput="filterSchemes()" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>9 yrs</span>
+                <span>17 yrs</span>
+                <span>25 yrs</span>
+              </div>
+            </div>
+
+            <!-- Input 2: Playing Level -->
+            <div>
+              <label for="levelInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">2. Playing Level</label>
+              <select id="levelInput" onchange="filterSchemes()" class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-shuttle-lime">
+                <option value="Beginner">Beginner / Recreational</option>
+                <option value="School">School Level</option>
+                <option value="District" selected>District Level</option>
+                <option value="State">State Level</option>
+                <option value="National">National Level</option>
+              </select>
+            </div>
+
+            <!-- Input 3: Gender -->
+            <div>
+              <label for="genderInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">3. Gender</label>
+              <select id="genderInput" onchange="filterSchemes()" class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-shuttle-lime">
+                <option value="Any">Any / Male</option>
+                <option value="Female">Female (Unlocks ASMITA)</option>
+              </select>
+            </div>
+
+            <!-- Input 4: BAI / NSRS ID -->
+            <div>
+              <label for="idInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">4. Has BAI / NSRS ID?</label>
+              <select id="idInput" onchange="filterSchemes()" class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-shuttle-lime">
+                <option value="No" selected>No — Not Registered Yet</option>
+                <option value="Yes">Yes — I Have My ID</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Helpful Tip Card when BAI/NSRS ID = No -->
+        <div id="baiTipCard" class="rounded-2xl bg-emerald-500/10 border border-emerald-500/35 p-4 flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 font-bold">i</div>
+          <div class="text-sm text-emerald-100 leading-relaxed">
+            <strong class="text-emerald-300">First-Step Tip (No BAI / NSRS ID Yet):</strong> To unlock KBA scholarships and Khelo India grants, register free on the <a href="https://nsrs.kheloindia.gov.in/" target="_blank" rel="noopener" class="underline text-shuttle-lime font-semibold">Khelo India NSRS Portal</a> and apply for a <strong>BAI Player ID</strong> via <a href="https://kba.org.in/" target="_blank" rel="noopener" class="underline text-shuttle-lime font-semibold">Karnataka Badminton Association (KBA)</a> using your birth certificate &amp; Aadhaar.
+          </div>
+        </div>
+
+        <!-- Results Header -->
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-lg text-white">
+            Eligible Schemes Found: <span id="matchCount" class="text-shuttle-lime">0</span>
+          </h3>
+          <span class="text-xs text-slate-400">Karnataka &amp; Central Badminton Schemes</span>
+        </div>
+
+        <!-- Scheme Cards Grid -->
+        <div id="schemesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- -------------------------------------------------------
+           TAB C: GROUND-REALITY TRACKER & BENGALURU FIELD VISIT PLAN
+      -------------------------------------------------------- -->
+      <div id="panel-reality" class="pillar-panel hidden animate-fade-up space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Venues List (2 cols on desktop) -->
+          <div class="lg:col-span-2 space-y-6">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-lg text-white">Govt &amp; Association Hubs (Near BIT)</h3>
+                <span class="text-xs font-semibold text-shuttle-lime">Policy &amp; Admin Validation</span>
+              </div>
+              <div id="govtVenuesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-display font-bold text-lg text-white">Local Academies &amp; Public Courts</h3>
+                <span class="text-xs font-semibold text-emerald-400">V.V. Puram / Basavanagudi</span>
+              </div>
+              <div id="localVenuesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+
+          <!-- Interactive Add Field Visit Rating Form (1 col on desktop) -->
+          <div class="card-glow rounded-2xl p-5 sm:p-6 h-fit lg:sticky lg:top-20 border-t-2 border-t-shuttle-lime">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-shuttle-lime">Live Citizen Audit</span>
+            <h3 class="font-display font-bold text-xl text-white mt-1">Add Field Visit Rating</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Submit a rating from your Bengaluru visit. Scores update live &amp; save on your device.</p>
+
+            <form id="ratingForm" onsubmit="submitVenueRating(event)" class="space-y-4">
+              <div>
+                <label for="venueSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Select Venue</label>
+                <select id="venueSelect" required class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3 py-2.5 text-sm focus:outline-none focus:border-shuttle-lime"></select>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label for="rateCoach" class="block text-[11px] font-bold text-slate-300 mb-1">Coach (1-5)</label>
+                  <input id="rateCoach" type="number" min="1" max="5" step="0.5" value="4" required class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3 py-2 text-sm text-center focus:outline-none focus:border-shuttle-lime" />
+                </div>
+                <div>
+                  <label for="rateKit" class="block text-[11px] font-bold text-slate-300 mb-1">Court/Kit</label>
+                  <input id="rateKit" type="number" min="1" max="5" step="0.5" value="4" required class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3 py-2 text-sm text-center focus:outline-none focus:border-shuttle-lime" />
+                </div>
+                <div>
+                  <label for="rateMaint" class="block text-[11px] font-bold text-slate-300 mb-1">Maint.</label>
+                  <input id="rateMaint" type="number" min="1" max="5" step="0.5" value="4" required class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3 py-2 text-sm text-center focus:outline-none focus:border-shuttle-lime" />
+                </div>
+              </div>
+
+              <div>
+                <label for="fieldNote" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Quick Field Note</label>
+                <textarea id="fieldNote" rows="3" required placeholder="e.g., Coaches active in evening; scholarship notice board hard to spot..." class="w-full rounded-xl bg-court-deep border border-slate-700 text-white px-3 py-2.5 text-sm focus:outline-none focus:border-shuttle-lime"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-xl bg-shuttle-lime hover:bg-shuttle-neon text-court-deep font-display font-bold text-sm uppercase tracking-wider transition shadow-lg shadow-lime-500/20">
+                Submit Ground-Reality Score
+              </button>
+            </form>
+
+            <!-- Recent Live Reviews -->
+            <div class="mt-6 pt-5 border-t border-slate-800">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Recent Field Notes</h4>
+              <div id="recentNotesList" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. BEFORE VS. AFTER — BUSINESS PROCESS MODELLING
+    ========================================================== -->
+    <section id="process" class="scroll-mt-20">
+      <div class="mb-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-shuttle-lime">IDT Module 3 Showcase</span>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">
+          Before vs. After — Business Process Modelling
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- BEFORE: Coral Red -->
+        <div class="rounded-2xl bg-alert-coral/10 border border-alert-coral/35 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-alert-coral text-white text-xs font-bold uppercase tracking-wider">BEFORE: The Broken Journey</span>
+            <span class="text-xs font-semibold text-rose-300">5 Scattered Silos</span>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-200">
+            <li class="flex items-center gap-3 bg-court-deep/60 p-3 rounded-xl border border-rose-500/20">
+              <span class="w-6 h-6 rounded-full bg-alert-coral/20 text-alert-coral flex items-center justify-center font-bold text-xs shrink-0">1</span>
+              Dense MYAS &amp; SAI Union Budget PDFs
+            </li>
+            <li class="flex items-center gap-3 bg-court-deep/60 p-3 rounded-xl border border-rose-500/20">
+              <span class="w-6 h-6 rounded-full bg-alert-coral/20 text-alert-coral flex items-center justify-center font-bold text-xs shrink-0">2</span>
+              Separate BAI Player ID Registration Portal
+            </li>
+            <li class="flex items-center gap-3 bg-court-deep/60 p-3 rounded-xl border border-rose-500/20">
+              <span class="w-6 h-6 rounded-full bg-alert-coral/20 text-alert-coral flex items-center justify-center font-bold text-xs shrink-0">3</span>
+              Khelo India NSRS Scholarship Portal
+            </li>
+            <li class="flex items-center gap-3 bg-court-deep/60 p-3 rounded-xl border border-rose-500/20">
+              <span class="w-6 h-6 rounded-full bg-alert-coral/20 text-alert-coral flex items-center justify-center font-bold text-xs shrink-0">4</span>
+              Karnataka DYES &amp; KBA State Websites
+            </li>
+            <li class="flex items-center gap-3 bg-court-deep/60 p-3 rounded-xl border border-rose-500/20">
+              <span class="w-6 h-6 rounded-full bg-alert-coral/20 text-alert-coral flex items-center justify-center font-bold text-xs shrink-0">5</span>
+              Scattered PSU Circulars (ONGC / REC Ltd)
+            </li>
+          </ul>
+          <div class="mt-4 p-3.5 rounded-xl bg-alert-coral/20 border border-alert-coral/40 text-xs sm:text-sm font-bold text-rose-100">
+            Result: Low Awareness, Missed Grants &amp; Zero Ground Feedback
+          </div>
+        </div>
+
+        <!-- AFTER: Emerald / Lime -->
+        <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/40 p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-shuttle-lime text-court-deep text-xs font-bold uppercase tracking-wider">AFTER: KhelBridge 30-Second Flow</span>
+              <span class="text-xs font-semibold text-emerald-300">1 Unified Hub</span>
+            </div>
+            <div class="space-y-3 text-sm text-slate-100">
+              <div class="bg-court-deep/70 p-3.5 rounded-xl border border-shuttle-lime/30 flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg bg-shuttle-lime text-court-deep flex items-center justify-center font-display font-bold text-sm shrink-0">→</span>
+                <div>
+                  <p class="font-bold text-white">Open KhelBridge &amp; Select Badminton</p>
+                  <p class="text-xs text-slate-400">Clean mobile-first interface, zero PDF hunting</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div class="bg-court-deep/70 p-3.5 rounded-xl border border-emerald-500/30">
+                  <p class="text-xs font-bold text-shuttle-lime">PILLAR 1</p>
+                  <p class="font-display font-bold text-white mt-0.5">Budget Tracker</p>
+                  <p class="text-xs text-slate-400 mt-1">Visual 4-tap funding breakdown</p>
+                </div>
+                <div class="bg-court-deep/70 p-3.5 rounded-xl border border-emerald-500/30">
+                  <p class="text-xs font-bold text-shuttle-lime">PILLAR 2</p>
+                  <p class="font-display font-bold text-white mt-0.5">Scheme Matcher</p>
+                  <p class="text-xs text-slate-400 mt-1">4 inputs → eligible grants &amp; links</p>
+                </div>
+                <div class="bg-court-deep/70 p-3.5 rounded-xl border border-emerald-500/30">
+                  <p class="text-xs font-bold text-shuttle-lime">PILLAR 3</p>
+                  <p class="font-display font-bold text-white mt-0.5">Ground-Reality</p>
+                  <p class="text-xs text-slate-400 mt-1">Live player ratings of local courts</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 p-3.5 rounded-xl bg-shuttle-lime/20 border border-shuttle-lime/40 text-xs sm:text-sm font-bold text-shuttle-lime">
+            Result: Transparent Public Spending &amp; Direct Grassroots Access
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. 4 ASSUMED PERSONAS (TO BE VALIDATED)
+    ========================================================== -->
+    <section id="personas" class="scroll-mt-20">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Empathy Research</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">
+            4 Assumed Player Personas in Karnataka
+          </h2>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold uppercase tracking-wider">
+          Assumed — To Be Validated via Field Visits
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Persona 1 -->
+        <div class="card-glow rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-shuttle-lime">RECREATIONAL</span>
+              <span class="text-[10px] font-bold uppercase text-amber-300">Assumed</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white">Rohan (21)</h3>
+            <p class="text-xs text-slate-400 mb-3">College Student • Bengaluru</p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Pays high private hourly court fees &amp; shuttle costs; completely unaware of affordable public courts or DYES stadiums nearby.
+            </p>
+          </div>
+        </div>
+
+        <!-- Persona 2 -->
+        <div class="card-glow rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400">SCHOOL KID</span>
+              <span class="text-[10px] font-bold uppercase text-amber-300">Assumed</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white">Meera (13)</h3>
+            <p class="text-xs text-slate-400 mb-3">Class 8 Shuttler • Mysuru</p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Wins inter-school matches; parents can't afford ₹10k–₹15k/mo private academies and don't know about free KIRTI/ASMITA leagues.
+            </p>
+          </div>
+        </div>
+
+        <!-- Persona 3 -->
+        <div class="card-glow rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-sky-400">SERIOUS JUNIOR</span>
+              <span class="text-[10px] font-bold uppercase text-amber-300">Assumed</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white">Aarav (17)</h3>
+            <p class="text-xs text-slate-400 mb-3">District-Level • Bengaluru</p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Plays district ranking events; gets lost across BAI Player ID, Khelo India NSRS, KBA fee refund, and ONGC deadlines.
+            </p>
+          </div>
+        </div>
+
+        <!-- Persona 4 -->
+        <div class="card-glow rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-purple-400">CAREER-SEEKER</span>
+              <span class="text-[10px] font-bold uppercase text-amber-300">Assumed</span>
+            </div>
+            <h3 class="font-display font-bold text-lg text-white">Karthik (20)</h3>
+            <p class="text-xs text-slate-400 mb-3">State-Level • B.Com Student</p>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              State-level player unsure about stipend disbursement delays, federation travel grants, and sports-quota PSU/govt job pathways.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. EVIDENCE LOCKER & 6-MEMBER TEAM ROLES
+    ========================================================== -->
+    <section id="evidence" class="scroll-mt-20 grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Public Evidence Locker -->
+      <div class="card-glow rounded-2xl p-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-shuttle-lime">Verified Public Research</span>
+        <h2 class="font-display font-bold text-2xl text-white mt-1 mb-4">Public Evidence Locker</h2>
+
+        <div class="space-y-3.5 text-sm">
+          <div class="p-4 rounded-xl bg-court-deep/70 border border-slate-800">
+            <p class="font-bold text-emerald-400 text-xs uppercase tracking-wider mb-1">Parliament Replies (Lok Sabha 2026)</p>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>Q. 2751, 331, 5868 &amp; 2380:</strong> Confirmed ₹924.35 Cr Khelo India &amp; ₹917.38 Cr SAI allocations for 2026–27, TOPS ₹50k/mo Core OPA, and ₹122.33 Cr unspent Khelo India funds carried forward.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-court-deep/70 border border-slate-800">
+            <p class="font-bold text-alert-coral text-xs uppercase tracking-wider mb-1">News Reports (Nov 2026)</p>
+            <p class="text-slate-300 leading-relaxed">
+              <strong>HT &amp; Gujarat Samachar:</strong> Documented how a missed 30-day BAI–SAI administrative deadline disrupted international tour funding, hitting younger Indian shuttlers hardest.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-court-deep/70 border border-slate-800">
+            <p class="font-bold text-sky-400 text-xs uppercase tracking-wider mb-1">Player Communities (Reddit &amp; Quora)</p>
+            <p class="text-slate-300 leading-relaxed">
+              Real player threads highlight <strong>₹12k–₹15k/month</strong> private academy fees, ongoing shuttle/court expenses, and the frustrating <em>"bring a medal first, then we'll fund you"</em> gap.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team of 6 Roles & Interactive Sprint Checklist -->
+      <div class="card-glow rounded-2xl p-6">
+        <span class="text-xs font-bold uppercase tracking-widest text-shuttle-lime">Agile Virtual Collaboration</span>
+        <h2 class="font-display font-bold text-2xl text-white mt-1 mb-4">Team of 6 — Roles &amp; Sprint Checklist</h2>
+
+        <!-- 4 Role Chips -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5 text-xs">
+          <div class="p-3 rounded-xl bg-court-deep/80 border border-slate-800">
+            <span class="font-bold text-shuttle-lime">2 Members • Data &amp; Research</span>
+            <p class="text-slate-400 mt-0.5">Budget + Schemes + Facilities Google Sheet → JSON</p>
+          </div>
+          <div class="p-3 rounded-xl bg-court-deep/80 border border-slate-800">
+            <span class="font-bold text-emerald-400">2 Members • Frontend &amp; Charts</span>
+            <p class="text-slate-400 mt-0.5">Sporty Responsive UI + Budget Dashboard</p>
+          </div>
+          <div class="p-3 rounded-xl bg-court-deep/80 border border-slate-800">
+            <span class="font-bold text-sky-400">1 Member • Logic &amp; Backend</span>
+            <p class="text-slate-400 mt-0.5">Scheme Matcher + Ground-Reality Rating Storage</p>
+          </div>
+          <div class="p-3 rounded-xl bg-court-deep/80 border border-slate-800">
+            <span class="font-bold text-amber-400">1 Member • Empathy &amp; Pitch</span>
+            <p class="text-slate-400 mt-0.5">Bengaluru Field Visits + 8-Slide Deck</p>
+          </div>
+        </div>
+
+        <!-- Interactive Checklist (Persisted in localStorage) -->
+        <div class="space-y-2" id="sprintChecklist"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SHARE WITH TEAM BANNER (FOOTER)
+    ========================================================== -->
+    <footer class="rounded-2xl bg-gradient-to-br from-court-card to-court-navy border border-slate-800 p-6 sm:p-8 text-center">
+      <h2 class="font-display font-bold text-xl sm:text-2xl text-white">Share KhelBridge Progress With Your Team</h2>
+      <p class="text-sm text-slate-400 mt-1 max-w-xl mx-auto">
+        Send a crisp, pre-formatted summary of our Module 3 Badminton prototype straight to your WhatsApp group or Gmail inbox.
+      </p>
+      <div class="mt-5 flex flex-wrap justify-center gap-3">
+        <button onclick="shareWhatsApp()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-court-deep font-display font-bold text-sm transition shadow-lg shadow-emerald-500/20">
+          Share on WhatsApp
+        </button>
+        <button onclick="shareGmail()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-court-deep font-display font-bold text-sm transition shadow-lg shadow-sky-500/20">
+          Share via Gmail
+        </button>
+        <button onclick="copyTeamUpdate()" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-shuttle-lime hover:bg-shuttle-neon text-court-deep font-display font-bold text-sm transition shadow-lg shadow-lime-500/20">
+          Copy Team Update
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mt-6">
+        KhelBridge (Badminton Edition) • IDT Module 3 (BIDTK158/258) • Built for Mobile &amp; Desktop
+      </p>
+    </footer>
+  </main>
+
+  <!-- =========================================================
+       MOBILE STICKY BOTTOM NAVIGATION BAR
+  ========================================================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-court-deep/95 backdrop-blur-lg border-t border-slate-800 px-2 py-2 flex items-center justify-around">
+    <a href="#prototype" onclick="switchPillar('budget')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold text-slate-300 hover:text-shuttle-lime p-1.5">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Budget
+    </a>
+    <a href="#prototype" onclick="switchPillar('matcher')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold text-slate-300 hover:text-shuttle-lime p-1.5">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      Schemes
+    </a>
+    <a href="#prototype" onclick="switchPillar('reality')" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold text-slate-300 hover:text-shuttle-lime p-1.5">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Reality
+    </a>
+    <button onclick="shareWhatsApp()" class="flex flex-col items-center gap-0.5 text-[11px] font-bold text-shuttle-lime p-1.5">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+      Share
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT
+  ========================================================== -->
+  <script>
+    /* =========================================================
+       1. SHARE & TOAST UTILITIES (WhatsApp, Gmail, Clipboard)
+    ========================================================== */
+    const teamUpdateText = `🏸 *KhelBridge (Badminton Edition) — IDT Module 3 Progress Update*
+
+✅ *Locked:* Module 3 (Design Thinking in IT) + Karnataka Badminton Focus
+✅ *Budget Tracker Live:* ₹4,479.88 Cr MYAS 2026–27 Pool | ₹36,441 Cr 5-Yr Khelo India | ₹9.75 Cr BAI Plan | ₹20.10 Cr/yr Yonex Contract
+✅ *Scheme Matcher Live:* 9 verified Karnataka & Central schemes (incl. Ananya 17yo demo)
+✅ *Ground-Reality Tracker Live:* 8 Bengaluru venues near BIT (KBA, DYES, Kanteerava, Aspire, Chathurbhuja, NR Colony, MN Krishna Rao Park, 16 Feathers)
+
+🚀 *Next Step:* Bengaluru field visits & persona validation!`;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function shareWhatsApp() {
+      const url = `https://wa.me/?text=${encodeURIComponent(teamUpdateText)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function shareGmail() {
+      const subject = encodeURIComponent('KhelBridge (Badminton Edition) — IDT Module 3 Progress Hub');
+      const body = encodeURIComponent(teamUpdateText.replace(/\*/g, ''));
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    }
+
+    function copyTeamUpdate() {
+      // Use textarea + execCommand('copy') for universal iFrame & mobile support
+      const textarea = document.createElement('textarea');
+      textarea.value = teamUpdateText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Team update copied! Paste into WhatsApp or Gmail.');
+      } catch (err) {
+        showToast('Unable to copy automatically. Please copy manually.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /* =========================================================
+       2. PILLAR TAB SWITCHING
+    ========================================================== */
+    function switchPillar(pillar) {
+      const panels = ['budget', 'matcher', 'reality'];
+      panels.forEach(p => {
+        const panelEl = document.getElementById(`panel-${p}`);
+        const btnEl = document.getElementById(`tab-btn-${p}`);
+        if (p === pillar) {
+          panelEl.classList.remove('hidden');
+          btnEl.classList.add('bg-shuttle-lime', 'text-court-deep', 'shadow');
+          btnEl.classList.remove('text-slate-300', 'hover:text-white');
+        } else {
+          panelEl.classList.add('hidden');
+          btnEl.classList.remove('bg-shuttle-lime', 'text-court-deep', 'shadow');
+          btnEl.classList.add('text-slate-300', 'hover:text-white');
+        }
+      });
+    }
+
+    /* =========================================================
+       3. TAB A — INTERACTIVE BUDGET CHART (Chart.js)
+    ========================================================== */
+    const chartDatasets = {
+      central: {
+        title: '2026–27 Central Sports Pool (₹ Crore)',
+        labels: ['Khelo India', 'SAI', 'Sports Goods Mfg', 'NSFs (incl. BAI)'],
+        values: [924.35, 917.38, 500.00, 425.00],
+        colors: ['#A3E635', '#10B981', '#38BDF8', '#F59E0B']
+      },
+      fiveyear: {
+        title: '5-Year Khelo India Breakdown — ₹36,441 Cr Outlay (₹ Crore)',
+        labels: [
+          'Training Facilities',
+          'Assistance to NSFs',
+          'Talent ID & Dev',
+          'Competitions & Leagues',
+          'State Action Plan Infra',
+          'Coach Dev',
+          'Sports Tech & Fit India'
+        ],
+        values: [10586, 7387, 2407, 2358, 1965, 748, 602],
+        colors: ['#A3E635', '#10B981', '#38BDF8', '#F59E0B', '#A855F7', '#F43F5E', '#14B8A6']
+      }
+    };
+
+    let activeDataset = 'central';
+    let activeChartType = 'bar';
+    let budgetChartInstance = null;
+
+    function renderBudgetChart() {
+      const ctx = document.getElementById('budgetChart').getContext('2d');
+      const ds = chartDatasets[activeDataset];
+      document.getElementById('chartTitle').textContent = ds.title;
+
+      if (budgetChartInstance) {
+        budgetChartInstance.destroy();
+      }
+
+      budgetChartInstance = new Chart(ctx, {
+        type: activeChartType,
+        data: {
+          labels: ds.labels,
+          datasets: [{
+            label: 'Allocation (₹ Crore)',
+            data: ds.values,
+            backgroundColor: ds.colors,
+            borderColor: '#070E1F',
+            borderWidth: activeChartType === 'doughnut' ? 3 : 0,
+            borderRadius: activeChartType === 'bar' ? 8 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: activeChartType === 'doughnut',
+              position: 'bottom',
+              labels: { color: '#CBD5E1', padding: 14, font: { family: 'Inter', size: 12 } }
+            },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              titleColor: '#A3E635',
+              bodyColor: '#F8FAFC',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: ctx => ` ₹${Number(ctx.raw).toLocaleString('en-IN')} Crore`
+              }
+            }
+          },
+          scales: activeChartType === 'bar' ? {
+            x: {
+              ticks: { color: '#CBD5E1', font: { size: 11 } },
+              grid: { display: false }
+            },
+            y: {
+              ticks: { color: '#94A3B8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.12)' }
+            }
+          } : {}
+        }
+      });
+    }
+
+    function setDataset(key) {
+      activeDataset = key;
+      document.getElementById('ds-central').className = key === 'central'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-shuttle-lime text-court-deep transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      document.getElementById('ds-fiveyear').className = key === 'fiveyear'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-shuttle-lime text-court-deep transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      renderBudgetChart();
+    }
+
+    function setChartType(type) {
+      activeChartType = type;
+      document.getElementById('type-bar').className = type === 'bar'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-court-deep transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      document.getElementById('type-doughnut').className = type === 'doughnut'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-court-deep transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
+      renderBudgetChart();
+    }
+
+    /* =========================================================
+       4. TAB B — INTERACTIVE SCHEME MATCHER
+    ========================================================== */
+    const levelRank = { Beginner: 1, School: 2, District: 3, State: 4, National: 5 };
+
+    const schemesData = [
+      {
+        name: 'KIRTI Grassroots Talent Assessment',
+        provider: 'Khelo India',
+        minAge: 9, maxAge: 18,
+        minLevel: 'Beginner', maxLevel: 'District',
+        gender: 'Any',
+        benefit: 'Free grassroots talent testing & national database onboarding',
+        docs: 'Aadhaar / Birth Certificate, School ID',
+        url: 'https://nsrs.kheloindia.gov.in/'
+      },
+      {
+        name: 'ASMITA Badminton Leagues',
+        provider: 'Khelo India',
+        minAge: 9, maxAge: 25,
+        minLevel: 'Beginner', maxLevel: 'State',
+        gender: 'Female',
+        benefit: 'Free U-13, U-18 & 18+ competitive women’s badminton leagues',
+        docs: 'Age Proof, NSRS Registration',
+        url: 'https://kheloindia.gov.in/'
+      },
+      {
+        name: 'Yuva Sports Mitra Scheme',
+        provider: 'Karnataka DYES',
+        minAge: 12, maxAge: 25,
+        minLevel: 'District', maxLevel: 'State',
+        gender: 'Any',
+        benefit: 'Sports kit & grassroots development support in Karnataka',
+        docs: 'Karnataka Residence Proof, District Participation Proof',
+        url: 'https://dyes.karnataka.gov.in/'
+      },
+      {
+        name: 'Incentive Sports Scholarship (High School)',
+        provider: 'Karnataka DYES',
+        minAge: 13, maxAge: 17,
+        minLevel: 'District', maxLevel: 'National',
+        gender: 'Any',
+        benefit: 'Cash incentive & annual scholarship for meritorious student shuttlers',
+        docs: 'Competition Certificate, School Bonafide ID',
+        url: 'https://dyes.karnataka.gov.in/'
+      },
+      {
+        name: 'Tuition Fee Reimbursement',
+        provider: 'Karnataka DYES',
+        minAge: 13, maxAge: 22,
+        minLevel: 'State', maxLevel: 'National',
+        gender: 'Any',
+        benefit: 'Reimbursement of academic school/college tuition fees',
+        docs: 'State/National Merit Certificate, Official Fee Receipt',
+        url: 'https://yuvakanaja.in/'
+      },
+      {
+        name: 'KBA Sports Scholarship & Fee Refund',
+        provider: 'Karnataka Badminton Assoc.',
+        minAge: 11, maxAge: 23,
+        minLevel: 'District', maxLevel: 'National',
+        gender: 'Any',
+        benefit: 'Annual scholarship & educational fee refund for top state shuttlers',
+        docs: 'BAI / KBA Player ID, Official Ranking Proof',
+        url: 'https://kba.org.in/'
+      },
+      {
+        name: 'ONGC Sports Scholarship',
+        provider: 'ONGC (PSU)',
+        minAge: 15, maxAge: 20,
+        minLevel: 'District', maxLevel: 'National',
+        gender: 'Any',
+        benefit: '₹15,000–₹30,000/month (priority for economically weaker players)',
+        docs: 'BAI Endorsement, Income Proof, Ranking Certificates',
+        url: 'https://ongcindia.com/'
+      },
+      {
+        name: 'Khelo India Athlete (KIA) Scholarship',
+        provider: 'SAI / MYAS',
+        minAge: 10, maxAge: 21,
+        minLevel: 'State', maxLevel: 'National',
+        gender: 'Any',
+        benefit: '~₹6.28 Lakh/year incl. ₹10,000/month direct cash allowance',
+        docs: 'NSRS Profile, Accredited Academy Selection',
+        url: 'https://nsrs.kheloindia.gov.in/'
+      },
+      {
+        name: 'TOPS (Target Olympic Podium Scheme)',
+        provider: 'MYAS / SAI',
+        minAge: 14, maxAge: 25,
+        minLevel: 'National', maxLevel: 'National',
+        gender: 'Any',
+        benefit: '₹25,000/mo (Dev) to ₹50,000/mo (Core) + international tour support',
+        docs: 'National/International Ranking & SAI Selection',
+        url: 'https://sportsauthorityofindia.nic.in/'
+      }
+    ];
+
+    function filterSchemes() {
+      const age = parseInt(document.getElementById('ageInput').value, 10);
+      const level = document.getElementById('levelInput').value;
+      const gender = document.getElementById('genderInput').value;
+      const hasId = document.getElementById('idInput').value;
+
+      document.getElementById('ageDisplay').textContent = `${age} yrs`;
+      document.getElementById('baiTipCard').classList.toggle('hidden', hasId === 'Yes');
+
+      const userRank = levelRank[level];
+      const matched = schemesData.filter(s => {
+        const ageOk = age >= s.minAge && age <= s.maxAge;
+        const levelOk = userRank >= levelRank[s.minLevel] && userRank <= levelRank[s.maxLevel];
+        const genderOk = s.gender === 'Any' || gender === 'Female';
+        return ageOk && levelOk && genderOk;
+      });
+
+      document.getElementById('matchCount').textContent = matched.length;
+      const grid = document.getElementById('schemesGrid');
+
+      if (matched.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full card-glow rounded-2xl p-8 text-center">
+            <p class="font-display font-bold text-lg text-white">No exact matches for this combination</p>
+            <p class="text-sm text-slate-400 mt-1">Try adjusting your age or playing level, or click "Load Demo: Ananya".</p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = matched.map(s => `
+        <div class="card-glow rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-shuttle-lime/15 text-shuttle-lime border border-shuttle-lime/30">${s.provider}</span>
+              <span class="text-[11px] font-semibold text-slate-400">Age ${s.minAge}–${s.maxAge}</span>
+            </div>
+            <h4 class="font-display font-bold text-base text-white leading-snug">${s.name}</h4>
+            <p class="text-sm text-emerald-300 font-medium mt-2">${s.benefit}</p>
+            <p class="text-xs text-slate-400 mt-2.5"><strong class="text-slate-300">Docs/ID:</strong> ${s.docs}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+            <span class="text-[11px] text-slate-400">${s.minLevel}–${s.maxLevel}</span>
+            <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-shuttle-lime hover:underline">
+              Official Portal ↗
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadAnanyaScenario() {
+      document.getElementById('ageInput').value = 17;
+      document.getElementById('levelInput').value = 'District';
+      document.getElementById('genderInput').value = 'Female';
+      document.getElementById('idInput').value = 'No';
+      filterSchemes();
+      showToast('Loaded Demo: Ananya (17, Female, District, No BAI ID)');
+    }
+
+    /* =========================================================
+       5. TAB C — GROUND-REALITY TRACKER & FIELD VISITS
+    ========================================================== */
+    const defaultVenues = [
+      { id: 'kba', category: 'govt', name: 'Karnataka Badminton Association (KBA)', area: 'Vasanth Nagar', goal: 'Check BAI/KBA ID registration & scholarship notice boards', score: 4.5, count: 12 },
+      { id: 'dyes', category: 'govt', name: 'Karnataka DYES Office', area: 'Kanteerava Gate 8 & Nrupathunga Rd', goal: 'Verify state scholarship circulars & Yuva Sports Mitra timelines', score: 3.6, count: 8 },
+      { id: 'kanteerava', category: 'govt', name: 'Sree Kanteerava Indoor Stadium', area: 'Kasturba Road', goal: 'Audit govt indoor court maintenance & interview athletes', score: 4.1, count: 10 },
+      { id: 'aspire', category: 'local', name: 'Aspire Badminton Academy', area: 'K.R. Road, Shankarapura', goal: 'Walking distance from BIT — compare private fees vs govt awareness', score: 4.4, count: 9 },
+      { id: 'chathurbhuja', category: 'local', name: 'Chathurbhuja Badminton Academy', area: 'V.V. Puram', goal: 'Survey college-age shuttlers on university & state grants', score: 4.2, count: 7 },
+      { id: 'nrcolony', category: 'local', name: 'NR Colony Badminton Court', area: 'Basavanagudi', goal: 'Capture community indoor court booking & shuttle cost feedback', score: 4.0, count: 11 },
+      { id: 'mnkpark', category: 'local', name: 'M.N. Krishna Rao Park Court', area: 'Basavanagudi', goal: 'Photograph & rate open public park court access in morning', score: 3.3, count: 6 },
+      { id: '16feathers', category: 'local', name: '16 Feathers Badminton Academy', area: 'Chickpet', goal: 'Interview coaches on hurdles moving players from club to district', score: 4.3, count: 8 }
+    ];
+
+    let venues = JSON.parse(localStorage.getItem('kb_venues_v1') || 'null') || defaultVenues;
+    let fieldNotes = JSON.parse(localStorage.getItem('kb_notes_v1') || 'null') || [
+      { venueName: 'Karnataka Badminton Association (KBA)', score: '4.5', note: 'Top courts & active junior coaching; scholarship PDFs could be easier to spot online.' }
+    ];
+
+    function renderVenues() {
+      const govtGrid = document.getElementById('govtVenuesGrid');
+      const localGrid = document.getElementById('localVenuesGrid');
+      const select = document.getElementById('venueSelect');
+
+      const buildCard = v => `
+        <div class="card-glow rounded-2xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="font-display font-bold text-sm sm:text-base text-white leading-snug">${v.name}</h4>
+              <span class="shrink-0 px-2 py-0.5 rounded-lg bg-shuttle-lime/15 text-shuttle-lime font-display font-bold text-xs border border-shuttle-lime/30">
+                ${Number(v.score).toFixed(1)} ★
+              </span>
+            </div>
+            <p class="text-xs text-emerald-400 font-medium mt-1">${v.area}</p>
+            <p class="text-xs text-slate-300 mt-2 leading-relaxed"><strong class="text-slate-200">Visit Goal:</strong> ${v.goal}</p>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-800">${v.count} ratings logged</p>
+        </div>
+      `;
+
+      govtGrid.innerHTML = venues.filter(v => v.category === 'govt').map(buildCard).join('');
+      localGrid.innerHTML = venues.filter(v => v.category === 'local').map(buildCard).join('');
+
+      // Populate select dropdown if empty
+      if (select.options.length === 0) {
+        select.innerHTML = venues.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+      }
+
+      // Render recent notes
+      document.getElementById('recentNotesList').innerHTML = fieldNotes.map(n => `
+        <div class="p-3 rounded-xl bg-court-deep/80 border border-slate-800 text-xs">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-bold text-white">${n.venueName}</span>
+            <span class="font-bold text-shuttle-lime">${n.score} ★</span>
+          </div>
+          <p class="text-slate-300">${n.note}</p>
+        </div>
+      `).join('');
+    }
+
+    function submitVenueRating(e) {
+      e.preventDefault();
+      const venueId = document.getElementById('venueSelect').value;
+      const coach = parseFloat(document.getElementById('rateCoach').value);
+      const kit = parseFloat(document.getElementById('rateKit').value);
+      const maint = parseFloat(document.getElementById('rateMaint').value);
+      const note = document.getElementById('fieldNote').value.trim();
+
+      const avgNew = (coach + kit + maint) / 3;
+      const venue = venues.find(v => v.id === venueId);
+      if (venue) {
+        venue.score = ((venue.score * venue.count) + avgNew) / (venue.count + 1);
+        venue.count += 1;
+        fieldNotes.unshift({ venueName: venue.name, score: avgNew.toFixed(1), note });
+
+        localStorage.setItem('kb_venues_v1', JSON.stringify(venues));
+        localStorage.setItem('kb_notes_v1', JSON.stringify(fieldNotes));
+
+        document.getElementById('fieldNote').value = '';
+        renderVenues();
+        showToast(`Rating saved! ${venue.name} updated to ${venue.score.toFixed(1)}★`);
+      }
+    }
+
+    /* =========================================================
+       6. INTERACTIVE SPRINT CHECKLIST (localStorage)
+    ========================================================== */
+    const defaultTasks = [
+      { id: 't1', text: 'Lock Module 3 (Design Thinking in IT) & Badminton MVP scope', done: true },
+      { id: 't2', text: 'Map 4 Funding Taps & verified 2026–27 Budget numbers', done: true },
+      { id: 't3', text: 'Build interactive Budget Tracker & 9-Scheme Matcher', done: true },
+      { id: 't4', text: 'Visit KBA, DYES & local V.V. Puram courts for persona validation', done: false },
+      { id: 't5', text: 'Record 10+ player empathy responses & finalize 8-slide pitch deck', done: false }
+    ];
+
+    let sprintTasks = JSON.parse(localStorage.getItem('kb_tasks_v1') || 'null') || defaultTasks;
+
+    function renderChecklist() {
+      const container = document.getElementById('sprintChecklist');
+      container.innerHTML = sprintTasks.map(t => `
+        <label class="flex items-center gap-3 p-3 rounded-xl bg-court-deep/70 border border-slate-800 hover:border-shuttle-lime/40 cursor-pointer transition">
+          <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="w-4 h-4 accent-lime-400 rounded cursor-pointer" />
+          <span class="text-sm ${t.done ? 'line-through text-slate-500' : 'text-slate-200 font-medium'}">${t.text}</span>
+        </label>
+      `).join('');
+    }
+
+    function toggleTask(id) {
+      const task = sprintTasks.find(t => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        localStorage.setItem('kb_tasks_v1', JSON.stringify(sprintTasks));
+        renderChecklist();
+      }
+    }
+
+    /* =========================================================
+       INITIALIZE APP ON LOAD
+    ========================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBudgetChart();
+      filterSchemes();
+      renderVenues();
+      renderChecklist();
+    });
+  </script>
+</body>
+</html>
